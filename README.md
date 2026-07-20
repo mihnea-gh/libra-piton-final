@@ -427,8 +427,7 @@ covered, because those make live HTTP calls to Ollama.
 │   └── test_embeddings_client.py
 │
 ├── web/index.html              The entire web UI
-├── docs/                       Phase-by-phase build history
-├── ARCHITECTURE.md             How everything works, in depth
+├── learning/                   Optional study material - safe to delete
 ├── requirements.txt
 └── .gitignore
 ```
@@ -519,15 +518,17 @@ update** — tools are discovered automatically.
 
 ## Documentation
 
-| Document | Contents |
-|---|---|
-| **[ARCHITECTURE.md](ARCHITECTURE.md)** | How every file and system works, with diagrams |
-| **[docs/README.md](docs/README.md)** | Index of the build history, plus the recurring design themes |
-| **[docs/](docs/)** | One file per phase, explaining decisions, bugs found, and how each piece was verified |
+Everything needed to install, run, and understand the application is in this
+README.
 
-The phase documents are a *historical* log — they describe the project as it
-stood at that point. Where a later phase changed something, the affected
-section carries a `> **Superseded.**` note pointing at what replaced it.
+If the `learning/` folder is present, it contains extended study material
+written while building the project: a deep architecture guide plus a document
+per development phase explaining the decisions, the bugs found, and how each
+piece was verified. **It is documentation only — deleting the whole folder
+changes nothing about how the application runs.**
+
+(Referred to in plain text rather than linked, so that removing the folder
+leaves no broken links behind.)
 
 ---
 

@@ -1,4 +1,21 @@
-# Build history
+# Learning material
+
+> **This folder is optional and safe to delete.**
+>
+> Nothing in the application reads it — no Python file imports it, no page
+> links to it, and no test touches it. Deleting `learning/` leaves a working
+> project with a complete `README.md`. The only trace is one paragraph in the
+> root README describing this folder, which can be removed with it.
+
+Contents:
+
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — how every file and subsystem works,
+  with diagrams. Start here if you want to understand the finished system.
+- The phase documents below — how it got built, in order.
+
+---
+
+## Build history
 
 One document per development phase, in the order things were actually built.
 Each explains **what changed, why that approach, what broke, and how it was
@@ -9,7 +26,7 @@ learning is.
 
 | If you want… | Read |
 |---|---|
-| How the finished system works | [`../ARCHITECTURE.md`](../ARCHITECTURE.md) |
+| How the finished system works | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | How to install and run it | [`../README.md`](../README.md) |
 | *Why* something is built the way it is | these files |
 

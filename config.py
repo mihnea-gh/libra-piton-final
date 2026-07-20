@@ -28,8 +28,46 @@ import os
 #   PowerShell:  $env:GROQ_API_KEY = "gsk_..."
 #   bash/zsh:    export GROQ_API_KEY="gsk_..."
 #
+# Or, more conveniently, put it in a `.env` file next to this one:
+#   GROQ_API_KEY=gsk_...
+# `.env` is listed in .gitignore, so it cannot be committed. Never write the
+# key directly into this file - not even as a default - because this file is
+# tracked, and a default is just as public as any other value once pushed.
+#
 # Get a key at https://console.groq.com/keys
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+
+
+def _load_dotenv(path=None):
+    """Read simple KEY=value lines from a .env file, if one exists.
+
+    Deliberately tiny and dependency-free: it handles `KEY=value`,
+    `export KEY=value`, blank lines, `#` comments, and surrounding quotes.
+    Anything more exotic is out of scope - the goal is a convenient place
+    to keep a secret that git ignores, not a configuration language.
+
+    Values already present in the real environment win, so exporting the
+    variable still overrides the file.
+    """
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    values = {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, value = line.partition("=")
+                key = key.removeprefix("export ").strip()
+                values[key] = value.strip().strip("\"'")
+    except OSError:
+        # No .env is the normal case when using real environment variables.
+        pass
+    return values
+
+
+_dotenv = _load_dotenv()
+
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY") or _dotenv.get("GROQ_API_KEY", "")
 GROQ_MODEL_NAME = "llama-3.3-70b-versatile"
 GROQ_CHAT_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 

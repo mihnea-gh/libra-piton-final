@@ -6,7 +6,7 @@ read start to finish or dipped into.
 > Diagrams below are ASCII (readable anywhere) plus a couple of Mermaid ones,
 > which render in VS Code's markdown preview (Ctrl+Shift+V) and on GitHub.
 >
-> For *why* each piece was built the way it was, see [`docs/`](docs/) — one
+> For *why* each piece was built the way it was, see [`docs/`](README.md) — one
 > file per phase, in build order. This document describes the **finished
 > system**; those describe **how it got there**.
 
@@ -102,54 +102,54 @@ swap or test any layer in isolation.
 
 | File | Responsibility |
 |---|---|
-| [`agent.py`](agent.py) | Runs one turn: retrieval → LLM → tools → repeat → answer. The heart of the project. |
-| [`conversation_context.py`](conversation_context.py) | Holds the message list, builds the system prompt, trims old turns. |
-| [`llm_client.py`](llm_client.py) | Talks HTTP to Groq. Retries, timeouts, turns HTTP errors into meaningful exceptions. |
-| [`chat_service.py`](chat_service.py) | Builds the whole stack once; serves many conversations safely across threads. |
+| [`agent.py`](../agent.py) | Runs one turn: retrieval → LLM → tools → repeat → answer. The heart of the project. |
+| [`conversation_context.py`](../conversation_context.py) | Holds the message list, builds the system prompt, trims old turns. |
+| [`llm_client.py`](../llm_client.py) | Talks HTTP to Groq. Retries, timeouts, turns HTTP errors into meaningful exceptions. |
+| [`chat_service.py`](../chat_service.py) | Builds the whole stack once; serves many conversations safely across threads. |
 
 ### Knowledge and retrieval
 
 | File | Responsibility |
 |---|---|
-| [`knowledge/prompt_loader.py`](knowledge/prompt_loader.py) | Loads the persona text. |
-| [`knowledge/registry.py`](knowledge/registry.py) | Turns files on disk into a uniform list of `{id, text, metadata}` entries. |
-| [`knowledge/chunker.py`](knowledge/chunker.py) | Splits long markdown documents into retrievable pieces. |
-| [`embeddings_client.py`](embeddings_client.py) | Turns text into vectors via Ollama; cosine similarity; ranking. |
-| [`embedding_cache.py`](embedding_cache.py) | Stores computed vectors on disk so they're never recomputed. |
-| [`retriever.py`](retriever.py) | Merges facts + procedures, ranks them, drops anything irrelevant. |
-| [`bootstrap.py`](bootstrap.py) | Startup: load and embed the whole knowledge base. |
+| [`knowledge/prompt_loader.py`](../knowledge/prompt_loader.py) | Loads the persona text. |
+| [`knowledge/registry.py`](../knowledge/registry.py) | Turns files on disk into a uniform list of `{id, text, metadata}` entries. |
+| [`knowledge/chunker.py`](../knowledge/chunker.py) | Splits long markdown documents into retrievable pieces. |
+| [`embeddings_client.py`](../embeddings_client.py) | Turns text into vectors via Ollama; cosine similarity; ranking. |
+| [`embedding_cache.py`](../embedding_cache.py) | Stores computed vectors on disk so they're never recomputed. |
+| [`retriever.py`](../retriever.py) | Merges facts + procedures, ranks them, drops anything irrelevant. |
+| [`bootstrap.py`](../bootstrap.py) | Startup: load and embed the whole knowledge base. |
 
 ### Tools
 
 | File | Responsibility |
 |---|---|
-| [`tools/tool.py`](tools/tool.py) | The `Tool` class: name, description, JSON schema, callback. |
-| [`tools/registry.py`](tools/registry.py) | Finds every tool automatically — no list to maintain. |
-| [`tools/unit_converter_tool.py`](tools/unit_converter_tool.py) | Mass / volume / temperature conversions. |
-| [`tools/recipe_scaler_tool.py`](tools/recipe_scaler_tool.py) | Rescales ingredient lists between serving counts. |
-| [`tools/kb_search_tool.py`](tools/kb_search_tool.py) | Lets the model search the knowledge base with its own query. |
-| [`tools/lucky_number_tool.py`](tools/lucky_number_tool.py) | The original lab example tool. |
-| [`tool_call_recovery.py`](tool_call_recovery.py) | Repairs tool calls the model wrote as plain text. |
+| [`tools/tool.py`](../tools/tool.py) | The `Tool` class: name, description, JSON schema, callback. |
+| [`tools/registry.py`](../tools/registry.py) | Finds every tool automatically — no list to maintain. |
+| [`tools/unit_converter_tool.py`](../tools/unit_converter_tool.py) | Mass / volume / temperature conversions. |
+| [`tools/recipe_scaler_tool.py`](../tools/recipe_scaler_tool.py) | Rescales ingredient lists between serving counts. |
+| [`tools/kb_search_tool.py`](../tools/kb_search_tool.py) | Lets the model search the knowledge base with its own query. |
+| [`tools/lucky_number_tool.py`](../tools/lucky_number_tool.py) | The original lab example tool. |
+| [`tool_call_recovery.py`](../tool_call_recovery.py) | Repairs tool calls the model wrote as plain text. |
 
 ### Supporting systems
 
 | File | Responsibility |
 |---|---|
-| [`config.py`](config.py) | Every setting, with comments explaining each choice. Reads the API key from the environment. |
-| [`tests/test_embeddings_client.py`](tests/test_embeddings_client.py) | Unit tests for `cosine_similarity` (100% covered). |
-| [`errors.py`](errors.py) | Custom exception types and their hierarchy. |
-| [`observability.py`](observability.py) | JSON-lines logging + per-stage performance timing. |
-| [`token_tracker.py`](token_tracker.py) | Accumulates tokens, estimates cost. |
-| [`session_store.py`](session_store.py) | Saves/loads/exports conversations as JSON files. |
+| [`config.py`](../config.py) | Every setting, with comments explaining each choice. Reads the API key from the environment. |
+| [`tests/test_embeddings_client.py`](../tests/test_embeddings_client.py) | Unit tests for `cosine_similarity` (100% covered). |
+| [`errors.py`](../errors.py) | Custom exception types and their hierarchy. |
+| [`observability.py`](../observability.py) | JSON-lines logging + per-stage performance timing. |
+| [`token_tracker.py`](../token_tracker.py) | Accumulates tokens, estimates cost. |
+| [`session_store.py`](../session_store.py) | Saves/loads/exports conversations as JSON files. |
 
 ### Front ends
 
 | File | Responsibility |
 |---|---|
-| [`main.py`](main.py) | The CLI: input loop, slash commands. |
-| [`serve.py`](serve.py) | Starts the web server. |
-| [`web_server.py`](web_server.py) | HTTP routing, REST endpoints, JSON, status codes. |
-| [`web/index.html`](web/index.html) | The entire web UI: markup, styling, and logic in one file. |
+| [`main.py`](../main.py) | The CLI: input loop, slash commands. |
+| [`serve.py`](../serve.py) | Starts the web server. |
+| [`web_server.py`](../web_server.py) | HTTP routing, REST endpoints, JSON, status codes. |
+| [`web/index.html`](../web/index.html) | The entire web UI: markup, styling, and logic in one file. |
 
 ---
 
@@ -287,7 +287,7 @@ That's what makes search *semantic*: asking about "the white sauce with milk"
 finds the béchamel chunk even though it never uses those exact words.
 
 **The cache.** Embedding is a pure function — same text + same model = same
-vector, always. So [`embedding_cache.py`](embedding_cache.py) stores every
+vector, always. So [`embedding_cache.py`](../embedding_cache.py) stores every
 result in `.cache/embeddings.json`, keyed by `sha256(model + text)`.
 
 ```
@@ -302,7 +302,7 @@ only that chunk is recomputed.
 
 ### 5.4 Retrieval — deciding what's relevant
 
-[`retriever.py`](retriever.py) does three things:
+[`retriever.py`](../retriever.py) does three things:
 
 1. **Merge** facts + procedure chunks into one pool (26 entries).
 2. **Rank** all of them by cosine similarity to your question.
@@ -372,7 +372,7 @@ plausible, not exact. Asked to convert 2 cups to ml, it will confidently say
 470, or 473, or 475. A tool says 473.18 every single time and you can check
 the conversion factor in the source.
 
-**Discovery.** [`tools/registry.py`](tools/registry.py) imports every module in
+**Discovery.** [`tools/registry.py`](../tools/registry.py) imports every module in
 `tools/` and collects what it finds. Adding a tool is creating a file — there
 is no list to update. Modules publish either:
 
@@ -469,7 +469,7 @@ What happens for each failure:
 | Groq rate limit (429) | Retry with backoff; if it persists, an honest message *with the wait time* |
 | Groq server error (5xx) | Retry up to 2 times, exponential backoff |
 | Groq 400 / 401 | **No retry** — it'll fail identically every time |
-| Model wrote a tool call as text | [`tool_call_recovery.py`](tool_call_recovery.py) parses it and continues |
+| Model wrote a tool call as text | [`tool_call_recovery.py`](../tool_call_recovery.py) parses it and continues |
 | Groq rejected the model's tool call | Recover the intended call from `failed_generation`, continue |
 | Tool raised an exception | The error text is returned *to the model* as the tool result |
 | Tool called with bad arguments | Same — the model reads the message and can retry correctly |
@@ -631,7 +631,7 @@ the app rebuilds them. Deleting `.cache/` just costs one slow startup.
 
 ## 7. Every setting, and what happens if you change it
 
-All in [`config.py`](config.py).
+All in [`config.py`](../config.py).
 
 | Setting | Default | Effect of changing it |
 |---|---|---|
@@ -745,20 +745,20 @@ that starts instantly.
 
 ## 11. Where to read more
 
-[`docs/README.md`](docs/README.md) indexes the whole build history and lists
+[`docs/README.md`](README.md) indexes the whole build history and lists
 the recurring themes. Each phase document explains the reasoning, the
 alternatives considered, the bugs found, and how each piece was verified:
 
 | Phase | Topic |
 |---|---|
-| [01](docs/phase-01-groq-migration.md)–[02](docs/phase-02-knowledge-base-skeleton.md) | Groq setup, knowledge base skeleton |
-| [03](docs/phase-03-procedures-chunking.md)–[05](docs/phase-05-semantic-search.md) | Chunking, embeddings, semantic search |
-| [06](docs/phase-06-retrieval-injection.md)–[08](docs/phase-08-context-recycling.md) | Retrieval injection, tokens and cost, context recycling |
-| [09](docs/phase-09-error-handling-fallback.md)–[10](docs/phase-10-scalability-code-quality.md) | Error handling, fallbacks, code quality |
-| [11](docs/phase-11-embedding-cache.md) | Embedding cache (103s → 0.036s) |
-| [12](docs/phase-12-logging-and-metrics.md) | Structured logging and performance metrics |
-| [13](docs/phase-13-sessions-and-persistence.md) | Sessions, export/import, the emoji crash |
-| [15](docs/phase-15-tools-and-discovery.md) | Three tools, dynamic discovery, tool-call recovery |
-| [16](docs/phase-16-multistep-and-parallel-tools.md) | Multi-step chains, parallel execution |
-| [18](docs/phase-18-web-ui-and-rest-api.md) | Web UI, REST API, rate limiting, slash commands |
-| [—](docs/logging-and-testing.md) | Secrets out of git, conversation logging, the test suite |
+| [01](phase-01-groq-migration.md)–[02](phase-02-knowledge-base-skeleton.md) | Groq setup, knowledge base skeleton |
+| [03](phase-03-procedures-chunking.md)–[05](phase-05-semantic-search.md) | Chunking, embeddings, semantic search |
+| [06](phase-06-retrieval-injection.md)–[08](phase-08-context-recycling.md) | Retrieval injection, tokens and cost, context recycling |
+| [09](phase-09-error-handling-fallback.md)–[10](phase-10-scalability-code-quality.md) | Error handling, fallbacks, code quality |
+| [11](phase-11-embedding-cache.md) | Embedding cache (103s → 0.036s) |
+| [12](phase-12-logging-and-metrics.md) | Structured logging and performance metrics |
+| [13](phase-13-sessions-and-persistence.md) | Sessions, export/import, the emoji crash |
+| [15](phase-15-tools-and-discovery.md) | Three tools, dynamic discovery, tool-call recovery |
+| [16](phase-16-multistep-and-parallel-tools.md) | Multi-step chains, parallel execution |
+| [18](phase-18-web-ui-and-rest-api.md) | Web UI, REST API, rate limiting, slash commands |
+| [—](logging-and-testing.md) | Secrets out of git, conversation logging, the test suite |
