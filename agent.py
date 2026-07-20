@@ -112,6 +112,17 @@ class Agent:
             )
             return as_message(f"Tool '{tool_name}' was called with invalid JSON arguments: {exc}")
 
+        logger.info(
+            "tool call: %s(%s)",
+            tool_name,
+            ", ".join(f"{k}={v!r}" for k, v in arguments.items()),
+            extra={
+                "event": "tool_call",
+                "tool_name": tool_name,
+                "arguments": arguments,
+            },
+        )
+
         try:
             with self.metrics.measure("tool_execution", tool_name=tool_name):
                 result = tool.callback(**arguments)
@@ -138,6 +149,16 @@ class Agent:
             )
             return as_message(f"Tool '{tool_name}' failed: {exc}")
 
+        # Results can be long (a whole recipe chunk), so the readable log
+        # line is truncated while the structured field keeps the full text
+        # for anyone reconstructing the turn from logs/agent.jsonl.
+        text = str(result)
+        logger.info(
+            "tool result: %s -> %s",
+            tool_name,
+            text[:200] + ("..." if len(text) > 200 else ""),
+            extra={"event": "tool_result", "tool_name": tool_name, "result": text},
+        )
         return as_message(result)
 
     def _handle_tool_calls(self, tool_calls):
@@ -165,9 +186,29 @@ class Agent:
 
     def process_message(self, user_message):
         with self.metrics.measure("turn_total"):
-            return self._process_message(user_message)
+            answer = self._process_message(user_message)
+
+        # Logged here, at the single exit point, rather than next to the
+        # successful return inside the loop. Every path out of a turn - a
+        # normal answer, a rate-limit fallback, an exhausted tool budget -
+        # passes through this line, so the log can never end up with a
+        # question that has no recorded answer.
+        logger.info(
+            "assistant answer: %s",
+            answer,
+            extra={"event": "assistant_message", "text": answer},
+        )
+        return answer
 
     def _process_message(self, user_message):
+        # The question is logged before anything is done with it, so the log
+        # shows what was asked even if the turn later fails completely.
+        logger.info(
+            "user question: %s",
+            user_message,
+            extra={"event": "user_message", "text": user_message},
+        )
+
         if self.retriever:
             with self.metrics.measure("retrieval"):
                 retrieved_entries = self.retriever.search(user_message)

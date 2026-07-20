@@ -16,13 +16,42 @@ Future exercises may extend this file with:
 import os
 
 # --- Groq chat model -------------------------------------------------------
-# Paste your Groq API key below. Get one at https://console.groq.com/keys
-# NOTE: this is a real secret sitting in plain text by design (a deliberate,
-# simpler alternative to a .env file for this project) - don't commit this
-# file or share it with the real key filled in.
-GROQ_API_KEY = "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"
+# The API key is read from the GROQ_API_KEY environment variable and is
+# deliberately NOT stored in this file.
+#
+# This file is tracked by git, and a secret written here gets committed and
+# pushed the moment anyone runs `git add .` - at which point the key is
+# public and must be treated as compromised. An environment variable lives
+# outside the repository, so that cannot happen by accident.
+#
+# Set it before running (see README.md):
+#   PowerShell:  $env:GROQ_API_KEY = "gsk_..."
+#   bash/zsh:    export GROQ_API_KEY="gsk_..."
+#
+# Get a key at https://console.groq.com/keys
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 GROQ_MODEL_NAME = "llama-3.3-70b-versatile"
 GROQ_CHAT_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+
+MISSING_API_KEY_MESSAGE = (
+    "GROQ_API_KEY is not set.\n\n"
+    "  PowerShell:  $env:GROQ_API_KEY = \"gsk_...\"\n"
+    "  bash/zsh:    export GROQ_API_KEY=\"gsk_...\"\n\n"
+    "Get a key at https://console.groq.com/keys - see README.md for details."
+)
+
+
+def check_api_key():
+    """Return True if a key is configured, printing guidance if it isn't.
+
+    Checked once at startup so a missing key produces a readable
+    explanation immediately, rather than a confusing HTTP 401 several
+    seconds later, after the knowledge base has finished loading.
+    """
+    if GROQ_API_KEY:
+        return True
+    print(MISSING_API_KEY_MESSAGE)
+    return False
 
 # --- Ollama embeddings model -------------------------------------------------
 EMBEDDINGS_MODEL = "bge-m3:latest"

@@ -13,6 +13,7 @@ import sys
 
 from agent import Agent
 from bootstrap import build_knowledge_base
+from config import check_api_key
 from conversation_context import ConversationContext
 from llm_client import LLMClient
 from observability import PerformanceMetrics, setup_logging
@@ -236,6 +237,9 @@ def configure_console_encoding():
 
 def main():
     configure_console_encoding()
+
+    if not check_api_key():
+        return
 
     # First thing in the program: nothing logged before this point would go
     # anywhere useful.

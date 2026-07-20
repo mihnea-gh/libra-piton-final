@@ -7,3 +7,19 @@ venv/
 .cache/
 logs/
 sessions/
+
+# Secrets. The API key is read from the GROQ_API_KEY environment variable
+# (see config.py), but these are ignored too so that a key placed in one of
+# them by habit can never be committed.
+.env
+.env.*
+secrets.py
+local_config.py
+
+# Editor / tooling
+.claude/
+.vscode/
+.idea/
+.pytest_cache/
+.coverage
+htmlcov/

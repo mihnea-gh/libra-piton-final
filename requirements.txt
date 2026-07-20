@@ -1,1 +1,25 @@
-requests
+# Chef Basil - Python dependencies
+#
+# Install with:  pip install -r requirements.txt
+#
+# This list is hand-written rather than produced by `pip freeze`. `pip freeze`
+# dumps every package present in the environment, including ones this project
+# never imports, which makes the file larger, slower to install, and
+# misleading about what is actually required.
+#
+# Verified complete: the only third-party import anywhere in the source is
+# `requests` (in llm_client.py and embeddings_client.py). Everything else -
+# json, os, re, logging, threading, hashlib, http.server, concurrent.futures,
+# fractions, datetime - is in the Python standard library.
+#
+# Lower bounds rather than exact pins: this project uses no version-sensitive
+# APIs, so `>=` lets it install alongside whatever a colleague already has
+# instead of forcing a downgrade.
+
+# --- runtime ---
+requests>=2.31
+
+# --- development / testing ---
+# Needed only to run the test suite, not to run the application itself.
+pytest>=8.0
+pytest-cov>=5.0
