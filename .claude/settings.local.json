@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import json;print\\(len\\(json.load\\(open\\('knowledge/facts/facts.json'\\)\\)\\)\\)\")"
+    ]
+  }
+}

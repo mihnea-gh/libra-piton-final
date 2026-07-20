@@ -81,6 +81,27 @@ class ConversationContext:
     def get_history(self):
         return self.messages
 
+    def get_conversation_messages(self):
+        """The conversation without the system prompt.
+
+        This is what gets persisted (Phase 13). The system message is
+        excluded on purpose: it's regenerated from the persona file plus
+        this turn's retrieval every time, so saving it would mean a
+        conversation resumed tomorrow silently carried yesterday's persona
+        and yesterday's retrieved chunks.
+        """
+        return self.messages[1:]
+
+    def load_messages(self, messages):
+        """Restore a saved conversation, keeping the current system prompt.
+
+        Index 0 is left untouched (it's the freshly assembled system
+        message) and everything after it is replaced, so a restored
+        conversation starts with today's persona rather than a stored one.
+        """
+        self.messages[1:] = list(messages)
+        self.trim_if_needed()
+
     def _estimate_tokens(self, messages):
         total_chars = sum(len(message.get("content") or "") for message in messages)
         return total_chars // CHARS_PER_TOKEN

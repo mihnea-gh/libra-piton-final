@@ -15,6 +15,7 @@ import json
 import logging
 import os
 
+from errors import EmbeddingsUnavailableError
 from knowledge.chunker import chunk_markdown
 
 logger = logging.getLogger(__name__)
@@ -34,9 +35,26 @@ class KnowledgeRegistry:
         return self.entries
 
     def build_embeddings(self, embeddings_client):
-        """Compute and attach an embedding vector to every entry."""
+        """Compute and attach an embedding vector to every entry.
+
+        If the embeddings service goes away partway through, indexing stops
+        rather than crashing startup: entries already embedded stay usable,
+        the rest simply have no "embedding" key and are skipped by
+        semantic_search. A degraded knowledge base is still better than an
+        application that refuses to start, and the existing "nothing
+        relevant found" fallback already covers the empty case correctly.
+        """
         for entry in self.entries:
-            entry["embedding"] = embeddings_client.get_embedding(entry["text"])
+            try:
+                entry["embedding"] = embeddings_client.get_embedding(entry["text"])
+            except EmbeddingsUnavailableError as exc:
+                logger.warning(
+                    "Embeddings unavailable while indexing %s - "
+                    "continuing with a partially indexed knowledge base: %s",
+                    self.__class__.__name__,
+                    exc,
+                )
+                break
 
 
 class FactsRegistry(KnowledgeRegistry):

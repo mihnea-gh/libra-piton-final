@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Generated at runtime - large, machine-specific, and always rebuildable.
+.cache/
+logs/
+sessions/

@@ -2,6 +2,8 @@
 
 ## Ingredients
 
+Serves 4.
+
 - 1 whole chicken (about 1.8 kg / 4 lb)
 - 2 tablespoons olive oil
 - 1 lemon, halved

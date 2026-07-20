@@ -13,18 +13,30 @@ Future exercises may extend this file with:
 - Logging configuration
 """
 
+import os
+
 # --- Groq chat model -------------------------------------------------------
 # Paste your Groq API key below. Get one at https://console.groq.com/keys
 # NOTE: this is a real secret sitting in plain text by design (a deliberate,
 # simpler alternative to a .env file for this project) - don't commit this
 # file or share it with the real key filled in.
-GROQ_API_KEY = ""
+GROQ_API_KEY = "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"
 GROQ_MODEL_NAME = "llama-3.3-70b-versatile"
 GROQ_CHAT_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 
 # --- Ollama embeddings model -------------------------------------------------
 EMBEDDINGS_MODEL = "bge-m3:latest"
 EMBEDDINGS_ENDPOINT = "http://localhost:11434/api/embed"
+
+# --- Embedding cache ---------------------------------------------------------
+# Embedding is deterministic: the same text through the same model always
+# returns the same vector. Caching them on disk means the knowledge base is
+# only ever embedded once, instead of on every single startup. Delete this
+# file (or set ENABLED to False) to force a full re-embed.
+EMBEDDINGS_CACHE_ENABLED = True
+EMBEDDINGS_CACHE_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), ".cache", "embeddings.json"
+)
 
 # --- Cost estimation ---------------------------------------------------------
 # Static pricing table, since Groq's API responses include token counts but
@@ -52,6 +64,56 @@ MIN_SIMILARITY_THRESHOLD = 0.5
 # would otherwise overflow.
 CONTEXT_TOKEN_LIMIT = 6000
 
+# --- LLM retries -------------------------------------------------------------
+# Rate limits and server errors are usually transient, so one or two quick
+# retries turn many failed turns into successful ones. The wait ceiling exists
+# because a user staring at a spinner is worse than an honest "try again
+# later" - if the quota resets in 10 minutes, don't block for 10 minutes.
+LLM_MAX_RETRIES = 2
+LLM_MAX_RETRY_WAIT_SECONDS = 8
+
+# --- Tool execution ----------------------------------------------------------
+# How many rounds of "model asks for tools -> tools run -> model sees results"
+# a single user message may trigger. This bound is what turns a potentially
+# infinite agent loop into one that always terminates: each round costs an API
+# call, so an unbounded loop could spend money forever if the model got stuck
+# requesting tools in a cycle. Five is comfortably above what any realistic
+# question here needs (the deepest genuine chain is search -> scale, i.e. 2).
+MAX_TOOL_ITERATIONS = 5
+
+# When the model requests several tools at once, run them concurrently.
+# Worth it because tool time is dominated by waiting on I/O (the knowledge
+# base search calls Ollama), and threads overlap waiting perfectly well.
+TOOL_PARALLEL_ENABLED = True
+MAX_TOOL_WORKERS = 4
+
+# --- Sessions ----------------------------------------------------------------
+# One JSON file per saved conversation. Kept next to the source (not in a
+# temp dir) so conversations survive reboots and are easy to find by hand.
+SESSIONS_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "sessions"
+)
+
+# --- Web server ---------------------------------------------------------------
+# 127.0.0.1, not 0.0.0.0, on purpose: the API has no authentication and the
+# Groq key is spent by anyone who can reach it, so it must stay reachable only
+# from this machine. Binding to 0.0.0.0 would expose it to the whole network.
+SERVER_HOST = "127.0.0.1"
+SERVER_PORT = 8000
+
+# --- Observability -----------------------------------------------------------
+# Two levels on purpose: the console shows only what a human needs to see
+# mid-conversation (warnings and errors), while the file records everything
+# at INFO as structured JSON for later analysis. Raise LOG_CONSOLE_LEVEL to
+# "ERROR" for a quieter session, or lower it to "INFO" to watch every stage
+# happen live.
+LOGGING_ENABLED = True
+LOG_CONSOLE_LEVEL = "WARNING"
+LOG_FILE_LEVEL = "INFO"
+LOG_FILE_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "logs", "agent.jsonl"
+)
+
 # --- Fallback strategy -------------------------------------------------------
 # Shown to the user, in Chef Basil's own voice, whenever the Groq API call
 # itself fails (network error, bad key, rate limit, server error) - never a
@@ -61,4 +123,23 @@ FALLBACK_LLM_ERROR = (
     "Whoops, my kitchen line to the recipe brain seems to be down right now "
     "- I can't reach my usual know-how at the moment. Please try asking "
     "again in a moment!"
+)
+
+# Shown when the provider is rate limiting us. Kept separate from the generic
+# outage message because the advice is genuinely different: this isn't broken,
+# it's throttled, and the user needs to know roughly how long to wait rather
+# than being told to "try again in a moment" when the quota resets in an hour.
+FALLBACK_RATE_LIMIT = (
+    "Phew - I've been cooking a bit too fast and hit my usage limit with the "
+    "recipe brain.{wait} Nothing is broken; I just need to let the stove cool "
+    "down before the next order."
+)
+
+# Used when the model keeps asking for tools past MAX_TOOL_ITERATIONS. Rather
+# than looping forever or dumping a raw error, the agent asks once more with
+# the tools withheld, which forces a plain-language answer from whatever it
+# has gathered so far. This message is only reached if even that fails.
+FALLBACK_TOOL_LOOP = (
+    "I got a bit tangled up going back and forth in the pantry there and "
+    "couldn't finish that properly. Could you try asking me in a simpler way?"
 )

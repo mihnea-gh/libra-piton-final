@@ -32,6 +32,21 @@ class TokenUsageTracker:
         self.completion_tokens += usage.get("completion_tokens", 0)
         self.call_count += 1
 
+    def restore(self, summary):
+        """Re-seed the counters from a previously saved summary.
+
+        Resuming a session should resume its running cost too - otherwise
+        a long conversation would appear to cost nothing simply because it
+        was reopened. Accepts the exact dict get_summary() produces, so
+        save and restore stay symmetric.
+        """
+        if not summary:
+            return
+
+        self.prompt_tokens = summary.get("prompt_tokens", 0)
+        self.completion_tokens = summary.get("completion_tokens", 0)
+        self.call_count = summary.get("calls", 0)
+
     @property
     def total_tokens(self):
         return self.prompt_tokens + self.completion_tokens
