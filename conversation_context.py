@@ -4,14 +4,17 @@ Conversation memory management.
 This module is responsible for storing and retrieving
 messages exchanged between the user and the AI assistant.
 """
+import json
+
 from config import CONTEXT_TOKEN_LIMIT
 from knowledge.prompt_loader import load_persona
 
 # Rough rule of thumb for English text - good enough to decide "are we
 # getting close to the budget?" without needing an exact tokenizer. The
-# real prompt_tokens count (Phase 7) is only known *after* calling the
-# API, but trimming has to happen *before* that call, so an estimate is
-# unavoidable here regardless of how precise the tokenizer is elsewhere.
+# real prompt_tokens count is only known *after* calling the API (see
+# TokenUsageTracker), but trimming has to happen *before* that call, so an
+# estimate is unavoidable here regardless of how precise the tokenizer is
+# elsewhere.
 CHARS_PER_TOKEN = 4
 
 
@@ -70,7 +73,7 @@ class ConversationContext:
         conversation - only the current system message is replaced. If it
         were appended instead, every turn's retrieved chunks would pile up
         forever, repeating old context and inflating token cost turn after
-        turn (see Phase 7/8).
+        turn.
         """
         self.messages[0] = self.assemble_system_prompt(retrieved_entries)
 
@@ -84,7 +87,7 @@ class ConversationContext:
     def get_conversation_messages(self):
         """The conversation without the system prompt.
 
-        This is what gets persisted (Phase 13). The system message is
+        This is what gets persisted by SessionStore. The system message is
         excluded on purpose: it's regenerated from the persona file plus
         this turn's retrieval every time, so saving it would mean a
         conversation resumed tomorrow silently carried yesterday's persona
@@ -103,7 +106,23 @@ class ConversationContext:
         self.trim_if_needed()
 
     def _estimate_tokens(self, messages):
-        total_chars = sum(len(message.get("content") or "") for message in messages)
+        """Approximate how many tokens the history would cost to send.
+
+        Counts tool calls as well as text. An assistant message that only
+        requests a tool has `content: None` but still carries the tool
+        name and a JSON argument string, which are very much sent to the
+        API and paid for - measured at roughly 230 characters for a single
+        realistic call. Counting only `content` reported those messages as
+        free, so a tool-heavy conversation could sit well over
+        CONTEXT_TOKEN_LIMIT without trimming ever being triggered, which
+        is precisely the situation the limit exists to prevent.
+        """
+        total_chars = 0
+        for message in messages:
+            total_chars += len(message.get("content") or "")
+            tool_calls = message.get("tool_calls")
+            if tool_calls:
+                total_chars += len(json.dumps(tool_calls))
         return total_chars // CHARS_PER_TOKEN
 
     def _group_into_turns(self):

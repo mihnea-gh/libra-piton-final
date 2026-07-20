@@ -95,11 +95,18 @@ class ChatRequestHandler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"Request body is not valid JSON: {exc}")
 
-    def log_message(self, format, *args):
+    def log_message(self, fmt, *args):
         """Route access logs through `logging` instead of writing to stderr.
 
         The default implementation prints straight to stderr, bypassing the
         structured JSON log entirely.
+
+        Overrides BaseHTTPRequestHandler.log_message, which names the first
+        parameter `format`; renamed here because that shadows the builtin,
+        and http.server only ever passes it positionally. The format string
+        is intentionally unused - the request line is rebuilt from
+        self.command and self.path so the fields land in the JSON log
+        separately rather than pre-formatted into one string.
         """
         logger.info(
             "%s %s",

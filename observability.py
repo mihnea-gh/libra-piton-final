@@ -129,7 +129,7 @@ class PerformanceMetrics:
 
     def __init__(self):
         self.stages = {}
-        # Tool calls in one round run on several threads (Phase 16), so the
+        # Tool calls in one round run on several threads, so the
         # accumulators below are updated concurrently. Read-modify-write on
         # a shared dict is not atomic, so without this lock two threads
         # finishing together could each read count=4 and both write 5,

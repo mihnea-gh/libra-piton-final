@@ -9,35 +9,28 @@ if/elif chain, so adding one means adding one entry - and `/help` is
 generated from that same dict, which means it can never drift out of date.
 """
 
+import json
 import sys
 
-from agent import Agent
-from bootstrap import build_knowledge_base
+from chat_service import ChatService
 from config import check_api_key
-from conversation_context import ConversationContext
-from llm_client import LLMClient
-from observability import PerformanceMetrics, setup_logging
-from retriever import Retriever
-from session_store import SessionError, SessionStore
-from tools.registry import discover_tools
+from observability import setup_logging
+from session_store import SessionError
 
 
 class ChatCLI:
-    """Holds everything one interactive run needs, and the command handlers.
+    """The terminal front end: input, output, and the slash commands.
 
-    Keeping this as an object (rather than module-level globals) is what
-    makes switching sessions possible: `/open` swaps out self.session and
-    self.context while the agent, retriever, and knowledge base - the
-    expensive things - stay exactly as they are.
+    Holds no agent, retriever or knowledge base of its own - all of that
+    lives in ChatService, exactly as it does for the web server. This class
+    is only responsible for reading lines and printing them, which is what
+    keeps the two front ends from drifting apart: a change to how a turn is
+    processed happens once, in the service, and both get it.
     """
 
-    def __init__(self, agent, context, store, session, embeddings_client, metrics):
-        self.agent = agent
-        self.context = context
-        self.store = store
-        self.session = session
-        self.embeddings_client = embeddings_client
-        self.metrics = metrics
+    def __init__(self, service):
+        self.service = service
+        self.session_id = service.create_session()["id"]
         self.running = True
 
         self.commands = {
@@ -55,29 +48,18 @@ class ChatCLI:
 
     # --- session helpers ---------------------------------------------------
 
-    def persist(self):
-        """Snapshot the live conversation into the session file.
+    def switch_to(self, session_id):
+        """Point the CLI at a different conversation.
 
-        Called after every turn rather than only on exit, so a crash (or a
-        closed terminal) costs at most the turn in progress.
+        No state is restored here - the service already holds every live
+        conversation, so switching is only a matter of which id subsequent
+        messages are sent to.
         """
-        self.session.messages = self.context.get_conversation_messages()
-        self.session.usage = self.agent.token_tracker.get_summary()
-        try:
-            self.store.save(self.session)
-        except SessionError as exc:
-            # Losing persistence is bad; losing the conversation you are
-            # currently having because saving failed is worse.
-            print(f"[warning] could not save session: {exc}")
-
-    def switch_to(self, session):
-        """Point the CLI at a different session, restoring its state."""
-        self.session = session
-        self.context.load_messages(session.messages)
-        self.agent.token_tracker.restore(session.usage)
+        described = self.service.describe_session(session_id)
+        self.session_id = described["id"]
         print(
-            f"Switched to session '{session.derive_title()}' "
-            f"({session.id}, {len(session.messages)} messages)."
+            f"Switched to session '{described['title']}' "
+            f"({described['id']}, {len(described['messages'])} messages)."
         )
 
     # --- command handlers --------------------------------------------------
@@ -89,13 +71,13 @@ class ChatCLI:
         print("  anything else is sent to Chef Basil.")
 
     def cmd_stats(self, _arg):
-        print(self.metrics.format_summary())
+        print(self.service.metrics.format_summary())
 
     def cmd_tokens(self, _arg):
-        print(format_usage(self.agent.token_tracker.get_summary()))
+        print(format_usage(self.service.describe_session(self.session_id)["usage"]))
 
     def cmd_sessions(self, _arg):
-        summaries = self.store.list_sessions()
+        summaries = self.service.list_sessions()
         if not summaries:
             print("No saved sessions yet.")
             return
@@ -103,65 +85,55 @@ class ChatCLI:
         print(f"\n{'id':<20}{'msgs':>6}  title")
         print("-" * 60)
         for s in summaries:
-            marker = "*" if s["id"] == self.session.id else " "
+            marker = "*" if s["id"] == self.session_id else " "
             print(f"{marker}{s['id']:<19}{s['message_count']:>6}  {s['title']}")
 
     def cmd_new(self, _arg):
-        self.persist()
-        self.switch_to(self.store.create())
+        self.switch_to(self.service.create_session()["id"])
 
     def cmd_open(self, arg):
         if not arg:
             print("Usage: /open <session-id>   (see /sessions)")
             return
-        try:
-            session = self.store.load(arg)
-        except SessionError as exc:
-            print(f"[error] {exc}")
-            return
-
-        self.persist()
-        self.switch_to(session)
+        self.switch_to(arg)
 
     def cmd_delete(self, arg):
         if not arg:
             print("Usage: /delete <session-id>")
             return
-        if arg == self.session.id:
+        if arg == self.session_id:
             print("Cannot delete the session you're currently in - /new first.")
             return
-        try:
-            self.store.delete(arg)
-        except SessionError as exc:
-            print(f"[error] {exc}")
-            return
+        self.service.delete_session(arg)
         print(f"Deleted session {arg}.")
 
     def cmd_export(self, arg):
         if not arg:
             print("Usage: /export <path.json>")
             return
-        self.persist()
+
+        data = self.service.export_session(self.session_id)
         try:
-            path = self.store.export(self.session, arg)
-        except SessionError as exc:
-            print(f"[error] {exc}")
-            return
-        print(f"Exported {len(self.session.messages)} messages to {path}.")
+            with open(arg, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+        except OSError as exc:
+            raise SessionError(f"Could not export to {arg}: {exc}") from exc
+        print(f"Exported {len(data['messages'])} messages to {arg}.")
 
     def cmd_import(self, arg):
         if not arg:
             print("Usage: /import <path.json>")
             return
-        try:
-            session = self.store.import_from(arg)
-        except SessionError as exc:
-            print(f"[error] {exc}")
-            return
 
-        self.persist()
-        print(f"Imported as new session {session.id}.")
-        self.switch_to(session)
+        try:
+            with open(arg, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SessionError(f"Could not read {arg}: {exc}") from exc
+
+        imported = self.service.import_session(data)
+        print(f"Imported as new session {imported['id']}.")
+        self.switch_to(imported["id"])
 
     def cmd_exit(self, _arg):
         self.running = False
@@ -169,18 +141,34 @@ class ChatCLI:
     # --- main loop ---------------------------------------------------------
 
     def handle(self, user_input):
-        """Route one line of input to a command handler or to the agent."""
+        """Route one line of input to a command handler or to the agent.
+
+        Every command's failures are caught here rather than inside each
+        handler, so a missing session or an unreadable file prints one
+        readable line instead of a traceback - the terminal equivalent of
+        the web server's single error-mapping point.
+        """
         command, _, argument = user_input.partition(" ")
         handler = self.commands.get(command.lower())
 
         if handler:
-            handler[0](argument.strip())
+            try:
+                handler[0](argument.strip())
+            except (SessionError, ValueError) as exc:
+                print(f"[error] {exc}")
             return
 
-        response = self.agent.process_message(user_input)
-        print(f"\nAI: {response}")
-        print(format_usage(self.agent.token_tracker.get_summary()))
-        self.persist()
+        if user_input.startswith("/"):
+            # A mistyped command is answered here rather than forwarded to
+            # the model, which would spend tokens and several seconds only
+            # to reply that it doesn't know what "/staats" means. Matches
+            # what the web UI does with the same input.
+            print(f"[error] Unknown command '{command}'. Type /help for the list.")
+            return
+
+        result = self.service.send_message(self.session_id, user_input)
+        print(f"\nAI: {result['reply']}")
+        print(format_usage(result["usage"]))
 
     def run(self):
         while self.running:
@@ -188,7 +176,8 @@ class ChatCLI:
                 user_input = input("\nYou: ").strip()
             except (EOFError, KeyboardInterrupt):
                 # Ctrl-C / Ctrl-D should end the session the same way /exit
-                # does - saved, not lost.
+                # does - saved, not lost. The service already persists after
+                # every turn, so nothing is in flight at this point.
                 print()
                 break
 
@@ -197,10 +186,9 @@ class ChatCLI:
 
             self.handle(user_input)
 
-        self.persist()
-        self.embeddings_client.cache.save()
-        print("\n" + self.metrics.format_summary())
-        print(f"\nSession saved as {self.session.id}. Goodbye!")
+        self.service.shutdown()
+        print("\n" + self.service.metrics.format_summary())
+        print(f"\nSession saved as {self.session_id}. Goodbye!")
 
 
 def format_usage(summary):
@@ -245,36 +233,19 @@ def main():
     # anywhere useful.
     setup_logging()
 
-    # One metrics collector is shared by bootstrap and the agent, so startup
-    # and per-turn timings end up in a single session-wide report.
-    metrics = PerformanceMetrics()
-
     print("Loading knowledge base...")
-    facts_registry, procedures_registry, embeddings_client = build_knowledge_base(metrics)
-    cache_stats = embeddings_client.cache.get_summary()
+    service = ChatService()
+
+    cache_stats = service.embeddings_client.cache.get_summary()
+    knowledge = service.stats()["knowledge_base"]
     print(
-        f"Knowledge base ready: {len(facts_registry.all_entries())} facts, "
-        f"{len(procedures_registry.all_entries())} procedure chunks embedded "
+        f"Knowledge base ready: {knowledge['facts']} facts, "
+        f"{knowledge['procedure_chunks']} procedure chunks embedded "
         f"({cache_stats['hits']} from cache, {cache_stats['misses']} newly computed)."
     )
+    print(f"Tools loaded: {', '.join(tool.name for tool in service.tools)}")
 
-    retriever = Retriever(embeddings_client, facts_registry, procedures_registry)
-
-    # `services` is the dependency-injection seam for tools: a tool factory
-    # takes whatever it needs from here. Adding a tool that depends on
-    # something new means adding one key, not rewiring the discovery layer.
-    tools = discover_tools(services={"retriever": retriever})
-    print(f"Tools loaded: {', '.join(tool.name for tool in tools)}")
-
-    context = ConversationContext()
-    agent = Agent(
-        LLMClient(), context, tools=tools, retriever=retriever, metrics=metrics
-    )
-
-    store = SessionStore()
-    session = store.create()
-
-    cli = ChatCLI(agent, context, store, session, embeddings_client, metrics)
+    cli = ChatCLI(service)
     print("AI Assistant started. Type /help for commands, /exit to quit.")
     cli.run()
 
