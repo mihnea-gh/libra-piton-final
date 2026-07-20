@@ -135,7 +135,8 @@ swap or test any layer in isolation.
 
 | File | Responsibility |
 |---|---|
-| [`config.py`](config.py) | Every setting, with comments explaining each choice. |
+| [`config.py`](config.py) | Every setting, with comments explaining each choice. Reads the API key from the environment. |
+| [`tests/test_embeddings_client.py`](tests/test_embeddings_client.py) | Unit tests for `cosine_similarity` (100% covered). |
 | [`errors.py`](errors.py) | Custom exception types and their hierarchy. |
 | [`observability.py`](observability.py) | JSON-lines logging + per-stage performance timing. |
 | [`token_tracker.py`](token_tracker.py) | Accumulates tokens, estimates cost. |
@@ -526,6 +527,22 @@ file     →  INFO and above, JSON lines        (a machine will parse it)
 
 Named fields mean *"average retrieval time"* is a query, not a regex over prose.
 
+Every turn is fully reconstructable, because all four halves of a conversation
+are recorded:
+
+| Event | What it holds |
+|---|---|
+| `user_message` | the question, logged before anything is done with it |
+| `retrieval` | which chunks matched, and their scores |
+| `tool_call` / `tool_result` | each tool, its arguments, and what it returned |
+| `assistant_message` | the answer the user actually saw |
+
+`assistant_message` is logged at the single exit point of `process_message`,
+not next to the successful return inside the loop. Every path out of a turn —
+a normal answer, a rate-limit fallback, an exhausted tool budget — passes
+through that one line, so the log can never contain a question with no
+recorded answer.
+
 `PerformanceMetrics` times each stage as a context manager, so a stage that
 *fails* is still measured — usually the measurement you most want:
 
@@ -598,6 +615,8 @@ lab_5_skel/
 │   ├── facts/facts.json
 │   └── procedures/*.md
 │
+├── tests/              ← unit tests (py -m pytest)
+│
 ├── sessions/           ← generated: one JSON per conversation
 ├── logs/agent.jsonl    ← generated: structured log
 ├── .cache/             ← generated: embedding vectors
@@ -616,6 +635,7 @@ All in [`config.py`](config.py).
 
 | Setting | Default | Effect of changing it |
 |---|---|---|
+| `GROQ_API_KEY` | *(read from the environment)* | Deliberately **not** stored in this file — `config.py` is tracked by git, and a key written here gets committed and published. Set the `GROQ_API_KEY` environment variable instead. |
 | `GROQ_MODEL_NAME` | `llama-3.3-70b-versatile` | Different chat model. Update `GROQ_PRICING` too or cost estimates break. |
 | `EMBEDDINGS_MODEL` | `bge-m3:latest` | Different embedding model. Invalidates the cache automatically (model is in the key). |
 | `RETRIEVAL_TOP_K` | `3` | More chunks per answer: better recall, more tokens, higher cost. |
@@ -678,13 +698,22 @@ Import `ChatService`, call `send_message()`. You write only your own I/O.
 ## 9. Running it
 
 ```bash
-pip install -r requirements.txt      # just: requests
+pip install -r requirements.txt      # requests (+ pytest for the tests)
 ollama pull bge-m3                   # embeddings model
 ollama serve                         # must be running
 
+# The API key is read from the environment, never from a file in the repo:
+export GROQ_API_KEY="gsk_..."              # bash / zsh
+$env:GROQ_API_KEY = "gsk_..."              # PowerShell
+
 python main.py                       # CLI
 python serve.py                      # web UI at http://127.0.0.1:8000
+python -m pytest                     # tests
 ```
+
+If `GROQ_API_KEY` isn't set, both entry points say so and stop immediately
+(`config.check_api_key`), instead of failing with an HTTP 401 a minute later
+once the knowledge base has finished loading.
 
 Both share the same `sessions/` directory — start a conversation in the
 browser, continue it in the terminal.
@@ -716,8 +745,9 @@ that starts instantly.
 
 ## 11. Where to read more
 
-Each phase document explains the reasoning, the alternatives considered, the
-bugs found, and how each piece was verified:
+[`docs/README.md`](docs/README.md) indexes the whole build history and lists
+the recurring themes. Each phase document explains the reasoning, the
+alternatives considered, the bugs found, and how each piece was verified:
 
 | Phase | Topic |
 |---|---|
@@ -731,3 +761,4 @@ bugs found, and how each piece was verified:
 | [15](docs/phase-15-tools-and-discovery.md) | Three tools, dynamic discovery, tool-call recovery |
 | [16](docs/phase-16-multistep-and-parallel-tools.md) | Multi-step chains, parallel execution |
 | [18](docs/phase-18-web-ui-and-rest-api.md) | Web UI, REST API, rate limiting, slash commands |
+| [—](docs/logging-and-testing.md) | Secrets out of git, conversation logging, the test suite |

@@ -159,6 +159,16 @@ are reported.
 **[`agent.py`](../agent.py)** — four stages now timed: `turn_total`,
 `retrieval`, `llm_initial`, `llm_followup`, plus `tool_execution` per tool.
 
+> **Superseded.** Phase 16 replaced the fixed "initial call + follow-up call"
+> pair with a bounded loop, so both became a single `llm_call` stage carrying
+> an `iteration` field. The stage names in the tables below are what this
+> phase produced; current output shows `llm_call` instead.
+>
+> Four content events — `user_message`, `assistant_message`, `tool_call`,
+> `tool_result` — were added later still (see
+> [logging-and-testing](logging-and-testing.md)), so they don't appear in this
+> phase's examples either.
+
 While adding this I noticed the two LLM call sites had drifted into
 near-duplicates (each doing "call, record tokens, ..."), and adding timing to
 both would have tripled the duplication. So they were folded into one helper:

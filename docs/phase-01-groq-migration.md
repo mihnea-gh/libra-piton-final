@@ -21,6 +21,13 @@ GROQ_MODEL_NAME = "llama-3.3-70b-versatile"
 GROQ_CHAT_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
 ```
 
+> **Superseded.** Storing the key literally in `config.py` was a mistake, and
+> it later cost a real key: `config.py` is tracked by git, so the key was
+> committed and pushed to a public repository. It is now read from the
+> `GROQ_API_KEY` environment variable instead —
+> `GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")`. **Never put a secret in
+> a file that git tracks.** See [README.md](../README.md#4-set-your-groq-api-key).
+
 The old `MODEL_NAME`/`MODEL_ENDPOINT` (which pointed at Ollama's `/api/chat`) are gone. `EMBEDDINGS_MODEL`/`EMBEDDINGS_ENDPOINT` are untouched — they still point at Ollama. Naming them `GROQ_*` vs `EMBEDDINGS_*` makes it visually obvious, anywhere in the codebase, which provider a given call is hitting.
 
 ### 2. `llm_client.py` — talking to a different API shape

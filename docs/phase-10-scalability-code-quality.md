@@ -6,6 +6,13 @@ No new features this phase — a review pass across everything built in Phases 1
 
 ## Scalability & Extensibility — verifying the claims, not just asserting them
 
+> **Partly superseded.** The "adding a tool" description below was accurate at
+> Phase 10, when `tools/tools.py` held a hand-written list. Phase 15 removed
+> that file entirely and replaced it with automatic discovery
+> ([`tools/registry.py`](../tools/registry.py)), so adding a tool is now *only*
+> creating a file — there is no list to append to. See
+> [phase-15](phase-15-tools-and-discovery.md).
+
 Three extension points were built into this project, one per knowledge/tool category. Here's the evidence each one actually holds up, drawn from what already happened during earlier phases (not new work):
 
 - **Adding a tool**: `tools/tools.py` is a plain list; `Agent.__init__` builds its `{name: tool}` lookup from whatever that list contains (`agent.py`, line: `self.tools = {tool.name: tool for tool in tools} if tools else {}`). Adding a second tool means writing one new module (following `tools/lucky_number_tool.py`'s pattern: a function + a `Tool(...)` description) and appending it to the list - `agent.py`, `llm_client.py`, and `main.py` never need to change.

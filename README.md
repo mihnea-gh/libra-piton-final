@@ -522,7 +522,12 @@ update** — tools are discovered automatically.
 | Document | Contents |
 |---|---|
 | **[ARCHITECTURE.md](ARCHITECTURE.md)** | How every file and system works, with diagrams |
-| **[docs/](docs/)** | The build history — one file per phase, explaining decisions, bugs found, and how each piece was verified |
+| **[docs/README.md](docs/README.md)** | Index of the build history, plus the recurring design themes |
+| **[docs/](docs/)** | One file per phase, explaining decisions, bugs found, and how each piece was verified |
+
+The phase documents are a *historical* log — they describe the project as it
+stood at that point. Where a later phase changed something, the affected
+section carries a `> **Superseded.**` note pointing at what replaced it.
 
 ---
 
