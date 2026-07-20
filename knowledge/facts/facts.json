@@ -1,0 +1,62 @@
+[
+  {
+    "id": "fact-001",
+    "category": "temperature",
+    "text": "Chicken and other poultry are safely cooked when their internal temperature reaches 74°C (165°F), measured at the thickest part of the meat."
+  },
+  {
+    "id": "fact-002",
+    "category": "temperature",
+    "text": "Ground beef should be cooked to an internal temperature of 71°C (160°F) to be considered safe to eat."
+  },
+  {
+    "id": "fact-003",
+    "category": "temperature",
+    "text": "Fish is safely cooked at an internal temperature of 63°C (145°F), or when the flesh turns opaque and flakes easily with a fork."
+  },
+  {
+    "id": "fact-004",
+    "category": "conversion",
+    "text": "1 US cup of all-purpose flour weighs approximately 120 grams."
+  },
+  {
+    "id": "fact-005",
+    "category": "conversion",
+    "text": "1 US cup of granulated sugar weighs approximately 200 grams."
+  },
+  {
+    "id": "fact-006",
+    "category": "conversion",
+    "text": "1 tablespoon equals 3 teaspoons, and 1 US cup equals 16 tablespoons."
+  },
+  {
+    "id": "fact-007",
+    "category": "conversion",
+    "text": "To convert an oven temperature from Fahrenheit to Celsius, subtract 32 and multiply by 5/9."
+  },
+  {
+    "id": "fact-008",
+    "category": "substitution",
+    "text": "1 cup of buttermilk can be substituted with 1 cup of regular milk plus 1 tablespoon of lemon juice or white vinegar, left to sit for 5 minutes."
+  },
+  {
+    "id": "fact-009",
+    "category": "substitution",
+    "text": "1 whole egg can be substituted in baking with 1 tablespoon of ground flaxseed mixed with 3 tablespoons of water, rested for 5 minutes."
+  },
+  {
+    "id": "fact-010",
+    "category": "substitution",
+    "text": "Fresh herbs can be substituted with dried herbs at a ratio of 1 tablespoon fresh to 1 teaspoon dried, since dried herbs are more concentrated."
+  },
+  {
+    "id": "fact-011",
+    "category": "storage",
+    "text": "Cooked rice should not be left at room temperature for more than 1 hour, as Bacillus cereus spores can multiply rapidly and produce heat-resistant toxins."
+  },
+  {
+    "id": "fact-012",
+    "category": "technique",
+    "text": "Resting cooked meat for 5 to 10 minutes before slicing allows juices to redistribute, resulting in a moister final product."
+  }
+]
